@@ -28,6 +28,7 @@ export default function HistoryPage() {
   const [motorcycles, setMotorcycles] = useState<Motorcycle[]>([]);
   const [filter, setFilter] = useState<FilterType>("Semua");
   const [selectedBike, setSelectedBike] = useState("Semua");
+  const [currentDate, setCurrentDate] = useState<Date | null>(null);
 
   useEffect(() => {
     if (!getSession()) {
@@ -37,10 +38,11 @@ export default function HistoryPage() {
 
     setRides(getRides());
     setMotorcycles(getMotorcycles());
+    setCurrentDate(new Date());
   }, [router]);
 
   const filteredRides = useMemo(() => {
-    const now = new Date();
+    if (!currentDate) return [];
 
     return rides.filter((ride) => {
       const rideDate = new Date(ride.date);
@@ -52,28 +54,29 @@ export default function HistoryPage() {
       let matchesDate = true;
 
       if (filter === "Minggu") {
-        const startOfWeek = new Date(now);
-        const day = (now.getDay() + 6) % 7;
+        const startOfWeek = new Date(currentDate);
+        const day = (currentDate.getDay() + 6) % 7;
 
-        startOfWeek.setDate(now.getDate() - day);
+        startOfWeek.setDate(currentDate.getDate() - day);
         startOfWeek.setHours(0, 0, 0, 0);
 
-        matchesDate = rideDate >= startOfWeek && rideDate <= now;
+        matchesDate = rideDate >= startOfWeek && rideDate <= currentDate;
       }
 
       if (filter === "Bulan") {
         matchesDate =
-          rideDate.getMonth() === now.getMonth() &&
-          rideDate.getFullYear() === now.getFullYear();
+          rideDate.getMonth() === currentDate.getMonth() &&
+          rideDate.getFullYear() === currentDate.getFullYear();
       }
 
       if (filter === "Tahun") {
-        matchesDate = rideDate.getFullYear() === now.getFullYear();
+        matchesDate =
+          rideDate.getFullYear() === currentDate.getFullYear();
       }
 
       return matchesBike && matchesDate;
     });
-  }, [rides, filter, selectedBike]);
+  }, [rides, filter, selectedBike, currentDate]);
 
   function formatDate(date: string) {
     return new Date(date).toLocaleDateString("id-ID", {
