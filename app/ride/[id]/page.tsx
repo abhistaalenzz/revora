@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -34,7 +34,7 @@ const RideMap = dynamic(() => import("@/components/RideMap"), {
   ),
 });
 
-export default function RideDetailPage() {
+function RideDetailContent() {
   const router = useRouter();
   const params = useParams();
   const exportRef = useRef<HTMLDivElement>(null);
@@ -393,5 +393,19 @@ export default function RideDetailPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function RideDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center text-sm text-[#8995A8]">
+          Memuat detail perjalanan...
+        </main>
+      }
+    >
+      <RideDetailContent />
+    </Suspense>
   );
 }
