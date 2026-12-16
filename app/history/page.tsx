@@ -12,7 +12,6 @@ import {
   Route,
 } from "lucide-react";
 import {
-  getSession,
   getRides,
   getMotorcycles,
   type Ride,
@@ -31,15 +30,10 @@ export default function HistoryPage() {
   const [currentDate, setCurrentDate] = useState<Date | null>(null);
 
   useEffect(() => {
-    if (!getSession()) {
-      router.replace("/login");
-      return;
-    }
-
     setRides(getRides());
     setMotorcycles(getMotorcycles());
     setCurrentDate(new Date());
-  }, [router]);
+  }, []);
 
   const filteredRides = useMemo(() => {
     if (!currentDate) return [];

@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 
 import {
-  getSession,
   getMotorcycles,
   getActiveMotorcycle,
   getRides,
@@ -87,11 +86,6 @@ export default function TrackingPage() {
   const savingRef = useRef(false);
 
   useEffect(() => {
-    if (!getSession()) {
-      router.replace("/login");
-      return;
-    }
-
     const motorcycles = getMotorcycles();
     const activeId = getActiveMotorcycle();
 
@@ -176,14 +170,12 @@ export default function TrackingPage() {
       setMaxSpeed(currentSpeed);
     }
 
-    // Simpan koordinat pertama sebagai titik awal rute.
     if (routeRef.current.length === 0) {
       routeRef.current = [current];
       setRoute([current]);
       lastPosition.current = current;
     }
 
-    // Abaikan titik berikutnya jika akurasi GPS terlalu lemah.
     if (currentAccuracy > 50) {
       setGpsError("Akurasi GPS lemah. Menunggu sinyal lebih baik.");
       return;
@@ -194,7 +186,6 @@ export default function TrackingPage() {
     if (lastPosition.current) {
       const segment = calculateDistance(lastPosition.current, current);
 
-      // Filter perpindahan yang terlalu jauh dalam satu pembacaan GPS.
       if (segment < 0.3) {
         distanceRef.current += segment;
         setDistance(distanceRef.current);

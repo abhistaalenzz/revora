@@ -1,7 +1,7 @@
 
-const SESSION_KEY = "revora_session";
 const MOTORCYCLE_KEY = "revora_motorcycles";
 const ACTIVE_MOTORCYCLE_KEY = "revora_active_motorcycle";
+const RIDES_KEY = "revora_rides";
 
 export interface Motorcycle {
   id: string;
@@ -11,22 +11,6 @@ export interface Motorcycle {
   year: number;
   cc: number;
   photo: string;
-}
-
-export function saveSession(username: string) {
-  localStorage.setItem(SESSION_KEY, username);
-}
-
-export function getSession() {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
-  return localStorage.getItem(SESSION_KEY);
-}
-
-export function clearSession() {
-  localStorage.removeItem(SESSION_KEY);
 }
 
 export function getMotorcycles(): Motorcycle[] {
@@ -55,7 +39,6 @@ export function setActiveMotorcycle(id: string) {
   localStorage.setItem(ACTIVE_MOTORCYCLE_KEY, id);
 }
 
-
 export interface Ride {
   id: string;
   motorcycleId: string;
@@ -71,8 +54,6 @@ export interface Ride {
     lng: number;
   }[];
 }
-
-const RIDES_KEY = "revora_rides";
 
 export function getRides(): Ride[] {
   if (typeof window === "undefined") {

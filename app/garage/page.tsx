@@ -17,7 +17,6 @@ import {
   saveMotorcycles,
   getActiveMotorcycle,
   setActiveMotorcycle,
-  getSession,
   type Motorcycle,
 } from "@/lib/storage";
 
@@ -36,14 +35,9 @@ export default function GaragePage() {
   const [photo, setPhoto] = useState("");
 
   useEffect(() => {
-    if (!getSession()) {
-      router.replace("/login");
-      return;
-    }
-
     setMotorcycles(getMotorcycles());
     setActiveId(getActiveMotorcycle());
-  }, [router]);
+  }, []);
 
   function handlePhoto(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -164,7 +158,10 @@ export default function GaragePage() {
           <div>
             <p className="text-sm text-[#8995A8]">Total Kendaraan</p>
             <p className="mt-1 text-2xl font-bold">
-              {motorcycles.length} <span className="text-sm font-medium text-[#8995A8]">Motor</span>
+              {motorcycles.length}{" "}
+              <span className="text-sm font-medium text-[#8995A8]">
+                Motor
+              </span>
             </p>
           </div>
         </div>

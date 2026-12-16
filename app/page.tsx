@@ -46,7 +46,7 @@ export default function LandingPage() {
         </div>
 
         <Link
-  href="/login"
+  href="/home"
   className="flex w-full items-center justify-center gap-3 rounded-xl bg-[#3185FF] px-6 py-4 font-semibold text-white transition hover:bg-blue-600 sm:w-fit"
 >
   Get Started

@@ -1,8 +1,6 @@
 
 "use client";
-import { toJpeg } from "html-to-image";
-import jsPDF from "jspdf";
-import { useRef } from "react";
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -12,15 +10,12 @@ import {
   Clock3,
   Gauge,
   History,
-  LogOut,
   Route,
   Settings,
   UserRound,
 } from "lucide-react";
 
 import {
-  clearSession,
-  getSession,
   getRides,
   getMotorcycles,
   type Ride,
@@ -30,22 +25,13 @@ import {
 export default function ProfilePage() {
   const router = useRouter();
 
-  const [username, setUsername] = useState("");
   const [rides, setRides] = useState<Ride[]>([]);
   const [motorcycles, setMotorcycles] = useState<Motorcycle[]>([]);
 
   useEffect(() => {
-    const session = getSession();
-
-    if (!session) {
-      router.replace("/login");
-      return;
-    }
-
-    setUsername(session);
     setRides(getRides());
     setMotorcycles(getMotorcycles());
-  }, [router]);
+  }, []);
 
   const totalDistance = rides.reduce(
     (total, ride) => total + ride.distance,
@@ -68,11 +54,6 @@ export default function ProfilePage() {
     return `${minutes} menit`;
   }
 
-  function handleLogout() {
-    clearSession();
-    router.replace("/login");
-  }
-
   return (
     <main className="min-h-screen px-5 pb-28 pt-7 sm:px-8">
       <div className="mx-auto max-w-4xl">
@@ -87,7 +68,7 @@ export default function ProfilePage() {
           <div>
             <h1 className="text-2xl font-bold">My Profile</h1>
             <p className="mt-1 text-sm text-[#8995A8]">
-              Informasi akun dan aktivitas berkendara.
+              Informasi dan aktivitas berkendara.
             </p>
           </div>
         </header>
@@ -99,9 +80,9 @@ export default function ProfilePage() {
             </div>
 
             <div>
-              <h2 className="text-xl font-bold">{username}</h2>
+              <h2 className="text-xl font-bold">REVORA Rider</h2>
               <p className="mt-1 text-xs text-[#8995A8]">
-                REVORA Demo Account
+                Local Device Profile
               </p>
               <span className="mt-2 inline-block rounded-full bg-blue-500/10 px-3 py-1 text-[10px] font-semibold text-[#3185FF]">
                 ACTIVE RIDER
@@ -199,7 +180,7 @@ export default function ProfilePage() {
 
           <div className="flex items-center gap-3 rounded-xl border border-[#222D3E] bg-[#101622] p-4 text-sm">
             <CalendarDays size={19} className="text-[#3185FF]" />
-            Demo Account
+            Local Device Data
           </div>
 
           <div className="flex items-center gap-3 rounded-xl border border-[#222D3E] bg-[#101622] p-4 text-sm">
@@ -210,14 +191,6 @@ export default function ProfilePage() {
             </span>
           </div>
         </section>
-
-        <button
-          onClick={handleLogout}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 py-4 text-sm font-semibold text-red-400 transition hover:bg-red-500/20"
-        >
-          <LogOut size={18} />
-          Sign Out
-        </button>
       </div>
 
       <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-[#222D3E] bg-[#080B12]/95 px-8 py-3 backdrop-blur">

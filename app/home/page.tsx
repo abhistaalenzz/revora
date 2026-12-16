@@ -1,18 +1,16 @@
 
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Bike,
   Clock3,
   Gauge,
   Home,
-  MapPin,
   Navigation,
   Route,
   UserRound,
-  LogOut,
   ArrowUpRight,
 } from "lucide-react";
 import {
@@ -22,61 +20,154 @@ import {
   XAxis,
   Tooltip,
 } from "recharts";
+
 import { APP_CONFIG } from "@/data/data";
 import {
-  DASHBOARD_STATS,
-  MONTHLY_RIDES,
-  RECENT_RIDES,
-  SELECTED_MOTORCYCLE,
-} from "@/data/mock-data";
-import { clearSession, getSession } from "@/lib/storage";
+  getRides,
+  getMotorcycles,
+  getActiveMotorcycle,
+  type Ride,
+  type Motorcycle,
+} from "@/lib/storage";
 
+interface MonthlyData {
+  month: string;
+  distance: number;
+}
+const CURRENT_YEAR = new Date().getFullYear();
 export default function HomePage() {
   const router = useRouter();
 
-  useEffect(() => {
-    if (!getSession()) {
-      router.replace("/login");
-    }
-  }, [router]);
+  const [rides, setRides] = useState<Ride[]>([]);
+  const [motorcycle, setMotorcycle] = useState<Motorcycle | null>(null);
+  const [monthlyData, setMonthlyData] = useState<MonthlyData[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  function handleLogout() {
-    clearSession();
-    router.replace("/login");
+  useEffect(() => {
+    const storedRides = getRides();
+    const motorcycles = getMotorcycles();
+    const activeMotorcycleId = getActiveMotorcycle();
+
+    const activeMotorcycle =
+      motorcycles.find((item) => item.id === activeMotorcycleId) ??
+      motorcycles[0] ??
+      null;
+
+    setRides(storedRides);
+    setMotorcycle(activeMotorcycle);
+
+    const months = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
+
+    const monthlyDistance = months.map((month, index) => {
+      const distance = storedRides
+        .filter((ride) => {
+          const rideDate = new Date(ride.date);
+
+          return (
+            rideDate.getFullYear() === CURRENT_YEAR &&
+            rideDate.getMonth() === index
+          );
+        })
+        .reduce((total, ride) => total + ride.distance, 0);
+
+      return {
+        month,
+        distance: Number(distance.toFixed(2)),
+      };
+    });
+
+    setMonthlyData(monthlyDistance);
+    setLoading(false);
+  }, []);
+
+  const totalDistance = rides.reduce(
+    (total, ride) => total + ride.distance,
+    0
+  );
+
+  const totalDuration = rides.reduce(
+    (total, ride) => total + ride.duration,
+    0
+  );
+
+  const averageSpeed =
+    totalDuration > 0
+      ? totalDistance / (totalDuration / 3600)
+      : 0;
+
+  function formatRideTime(seconds: number) {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+
+    if (hours > 0) {
+      return `${hours}h ${minutes}m`;
+    }
+
+    return `${minutes}m`;
   }
+
+  const dashboardStats = [
+    {
+      label: "Total Distance",
+      value: totalDistance.toFixed(2),
+      unit: "km",
+      icon: Route,
+    },
+    {
+      label: "Total Rides",
+      value: String(rides.length),
+      unit: "rides",
+      icon: Bike,
+    },
+    {
+      label: "Avg. Speed",
+      value: averageSpeed.toFixed(1),
+      unit: "km/h",
+      icon: Gauge,
+    },
+    {
+      label: "Ride Time",
+      value: formatRideTime(totalDuration),
+      unit: "",
+      icon: Clock3,
+    },
+  ];
 
   return (
     <main className="min-h-screen bg-[#080B12] pb-28 text-white">
       <div className="mx-auto max-w-7xl px-5 py-7 sm:px-8">
-        <header className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#3185FF]">
-              <Bike size={23} />
-            </div>
-
-            <div>
-              <h1 className="font-extrabold tracking-[0.18em]">
-                {APP_CONFIG.name}
-              </h1>
-              <p className="text-[9px] tracking-widest text-[#8995A8]">
-                RIDE TRACKING
-              </p>
-            </div>
+        <header className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#3185FF]">
+            <Bike size={23} />
           </div>
 
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2 rounded-lg border border-[#222D3E] px-3 py-2 text-xs text-[#8995A8] transition hover:border-red-500 hover:text-red-400"
-          >
-            <LogOut size={15} />
-            Logout
-          </button>
+          <div>
+            <h1 className="font-extrabold tracking-[0.18em]">
+              {APP_CONFIG.name}
+            </h1>
+            <p className="text-[9px] tracking-widest text-[#8995A8]">
+              RIDE TRACKING
+            </p>
+          </div>
         </header>
 
         <section className="mt-12 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
           <div>
             <p className="text-sm text-[#8995A8]">
-              Welcome back,
+              Welcome,
             </p>
 
             <h2 className="mt-2 text-3xl font-bold sm:text-4xl">
@@ -98,16 +189,10 @@ export default function HomePage() {
           </button>
         </section>
 
+        {/* DASHBOARD STATISTICS */}
         <section className="mt-10 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {DASHBOARD_STATS.map((stat, index) => {
-            const icons = [
-              Route,
-              Bike,
-              Gauge,
-              Clock3,
-            ];
-
-            const Icon = icons[index];
+          {dashboardStats.map((stat) => {
+            const Icon = stat.icon;
 
             return (
               <div
@@ -124,7 +209,7 @@ export default function HomePage() {
 
                 <div className="mt-2 flex items-baseline gap-1">
                   <span className="text-2xl font-bold">
-                    {stat.value}
+                    {loading ? "..." : stat.value}
                   </span>
 
                   <span className="text-[10px] text-[#8995A8]">
@@ -136,6 +221,7 @@ export default function HomePage() {
           })}
         </section>
 
+        {/* MONTHLY DISTANCE + MOTORCYCLE */}
         <section className="mt-6 grid gap-6 lg:grid-cols-3">
           <div className="rounded-2xl border border-[#222D3E] bg-[#101622] p-5 lg:col-span-2">
             <div className="flex items-center justify-between">
@@ -143,95 +229,145 @@ export default function HomePage() {
                 <h3 className="font-semibold">
                   Monthly Distance
                 </h3>
+
                 <p className="mt-1 text-xs text-[#8995A8]">
                   Your riding activity
                 </p>
               </div>
 
               <span className="rounded-lg bg-[#3185FF]/10 px-3 py-2 text-xs text-[#3185FF]">
-                2026
+                {CURRENT_YEAR}
               </span>
             </div>
 
             <div className="mt-8 h-56 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={MONTHLY_RIDES}>
-                  <defs>
-                    <linearGradient
-                      id="distanceGradient"
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
-                      <stop
-                        offset="0%"
-                        stopColor="#3185FF"
-                        stopOpacity={0.35}
-                      />
-                      <stop
-                        offset="100%"
-                        stopColor="#3185FF"
-                        stopOpacity={0}
-                      />
-                    </linearGradient>
-                  </defs>
+              {!loading && rides.length === 0 ? (
+                <div className="flex h-full flex-col items-center justify-center text-center">
+                  <Route size={32} className="text-[#3185FF]" />
 
-                  <XAxis
-                    dataKey="month"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: "#8995A8", fontSize: 12 }}
-                  />
+                  <p className="mt-3 text-sm font-semibold">
+                    No riding activity yet
+                  </p>
 
-                  <Tooltip
-                    contentStyle={{
-                      background: "#161F2E",
-                      border: "1px solid #222D3E",
-                      borderRadius: "10px",
-                      color: "#FFFFFF",
-                    }}
-                    formatter={(value) => [`${value} km`, "Distance"]}
-                  />
+                  <p className="mt-1 text-xs text-[#8995A8]">
+                    Start your first ride to see your statistics.
+                  </p>
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={monthlyData}>
+                    <defs>
+                      <linearGradient
+                        id="distanceGradient"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor="#3185FF"
+                          stopOpacity={0.35}
+                        />
 
-                  <Area
-                    type="monotone"
-                    dataKey="distance"
-                    stroke="#3185FF"
-                    strokeWidth={3}
-                    fill="url(#distanceGradient)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+                        <stop
+                          offset="100%"
+                          stopColor="#3185FF"
+                          stopOpacity={0}
+                        />
+                      </linearGradient>
+                    </defs>
+
+                    <XAxis
+                      dataKey="month"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: "#8995A8", fontSize: 12 }}
+                    />
+
+                    <Tooltip
+                      contentStyle={{
+                        background: "#161F2E",
+                        border: "1px solid #222D3E",
+                        borderRadius: "10px",
+                        color: "#FFFFFF",
+                      }}
+                      formatter={(value) => [
+                        `${value} km`,
+                        "Distance",
+                      ]}
+                    />
+
+                    <Area
+                      type="monotone"
+                      dataKey="distance"
+                      stroke="#3185FF"
+                      strokeWidth={3}
+                      fill="url(#distanceGradient)"
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </div>
 
+          {/* SELECTED MOTORCYCLE */}
           <div className="rounded-2xl border border-[#222D3E] bg-[#101622] p-5">
             <div className="flex items-center gap-2">
               <Bike size={19} className="text-[#3185FF]" />
+
               <h3 className="font-semibold">
                 Selected Motorcycle
               </h3>
             </div>
 
-            <div className="mt-8 flex h-32 items-center justify-center rounded-xl bg-[#161F2E]">
-              <Bike size={75} strokeWidth={1.2} className="text-[#3185FF]" />
+            <div className="mt-8 flex h-32 items-center justify-center overflow-hidden rounded-xl bg-[#161F2E]">
+              {motorcycle?.photo ? (
+                <img
+                  src={motorcycle.photo}
+                  alt={motorcycle.name}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <Bike
+                  size={75}
+                  strokeWidth={1.2}
+                  className="text-[#3185FF]"
+                />
+              )}
             </div>
 
-            <h4 className="mt-5 text-lg font-bold">
-              {SELECTED_MOTORCYCLE.name}
-            </h4>
+            {motorcycle ? (
+              <>
+                <h4 className="mt-5 text-lg font-bold">
+                  {motorcycle.name}
+                </h4>
 
-            <p className="mt-1 text-xs text-[#8995A8]">
-              {SELECTED_MOTORCYCLE.brand} · {SELECTED_MOTORCYCLE.year}
-            </p>
+                <p className="mt-1 text-xs text-[#8995A8]">
+                  {motorcycle.brand} · {motorcycle.year}
+                </p>
 
-            <div className="mt-5 flex justify-between border-t border-[#222D3E] pt-4 text-xs">
-              <span className="text-[#8995A8]">Engine Capacity</span>
-              <span className="font-semibold">
-                {SELECTED_MOTORCYCLE.cc} CC
-              </span>
-            </div>
+                <div className="mt-5 flex justify-between border-t border-[#222D3E] pt-4 text-xs">
+                  <span className="text-[#8995A8]">
+                    Engine Capacity
+                  </span>
+
+                  <span className="font-semibold">
+                    {motorcycle.cc} CC
+                  </span>
+                </div>
+              </>
+            ) : (
+              <div className="mt-5">
+                <h4 className="font-semibold">
+                  No motorcycle selected
+                </h4>
+
+                <p className="mt-1 text-xs text-[#8995A8]">
+                  Add a motorcycle to your garage first.
+                </p>
+              </div>
+            )}
 
             <button
               onClick={() => router.push("/garage")}
@@ -241,78 +377,16 @@ export default function HomePage() {
             </button>
           </div>
         </section>
-
-        <section className="mt-6 rounded-2xl border border-[#222D3E] bg-[#101622] p-5">
-          <div className="mb-6 flex items-center justify-between">
-            <div>
-              <h3 className="font-semibold">
-                Recent Activities
-              </h3>
-              <p className="mt-1 text-xs text-[#8995A8]">
-                Your latest 5 rides
-              </p>
-            </div>
-
-            <button
-              onClick={() => router.push("/history")}
-              className="text-xs font-semibold text-[#3185FF] hover:text-blue-400"
-            >
-              View All
-            </button>
-          </div>
-
-          <div className="space-y-3">
-            {RECENT_RIDES.map((ride) => (
-              <div
-                key={ride.id}
-                onClick={() => router.push(`/ride/${ride.id}`)}
-                className="flex cursor-pointer flex-col justify-between gap-3 rounded-xl border border-[#222D3E] bg-[#080B12] p-4 transition hover:border-[#3185FF] sm:flex-row sm:items-center"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#3185FF]/10 text-[#3185FF]">
-                    <MapPin size={19} />
-                  </div>
-
-                  <div>
-                    <p className="text-sm font-semibold">
-                      {ride.motorcycle}
-                    </p>
-                    <p className="mt-1 text-[11px] text-[#8995A8]">
-                      {ride.date} · {ride.time}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex gap-6 pl-13 sm:pl-0">
-                  <div>
-                    <p className="text-sm font-bold">
-                      {ride.distance}
-                    </p>
-                    <p className="mt-1 text-[10px] text-[#8995A8]">
-                      Distance
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-sm font-bold">
-                      {ride.duration}
-                    </p>
-                    <p className="mt-1 text-[10px] text-[#8995A8]">
-                      Duration
-                    </p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
       </div>
 
+      {/* BOTTOM NAVIGATION */}
       <nav className="fixed bottom-0 left-0 z-50 w-full border-t border-[#222D3E] bg-[#101622]/95 px-8 py-3 backdrop-blur-xl">
         <div className="mx-auto flex max-w-md items-center justify-around">
           <button className="flex flex-col items-center gap-1 text-[#3185FF]">
             <Home size={21} />
-            <span className="text-[10px] font-semibold">Home</span>
+            <span className="text-[10px] font-semibold">
+              Home
+            </span>
           </button>
 
           <button
@@ -320,7 +394,9 @@ export default function HomePage() {
             className="flex flex-col items-center gap-1 text-[#8995A8] transition hover:text-white"
           >
             <UserRound size={21} />
-            <span className="text-[10px]">Profile</span>
+            <span className="text-[10px]">
+              Profile
+            </span>
           </button>
         </div>
       </nav>
